@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Control de Envíos</title>
+   
+    <meta name="theme-color" content="#22252a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2855/2855683.png">
+   
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        :root {
+            --bg: #22252a;            
+            --card-bg: #000000;       
+            --shadow-dark: #121417;    
+            --shadow-light: #32363d;   
+            --text-light: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.7);
+            --red: #f87171;
+            --green-text: #4ade80;
+            --blue-text: #60a5fa;
+        }
+       
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+       
+        body {
+            background-color: var(--bg);
+            color: var(--text-light);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overscroll-behavior-y: contain;
+        }
+
+        .status-container {
+            width: 100%; max-width: 500px;
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 24px;
+        }
+
+        .user-status-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+       
+        .greeting { font-size: 1.1rem; font-weight: 500; color: var(--text-muted); }
+        .greeting span { font-weight: 700; color: var(--text-light); }
+       
+        #statusIndicator {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--text-light);
+        }
+
+        .btn-logout {
+            background: var(--card-bg);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-light);
+            box-shadow: 4px 4px 10px var(--shadow-dark), -2px -2px 8px var(--shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .btn-logout:active {
+            box-shadow: inset 3px 3px 6px #000000;
+        }
+
+        .dashboard-view {
+            width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 20px;
+        }
+
+        .top-card {
+            background: var(--card-bg);
+            border-radius: 28px; padding: 24px; color: var(--text-light);
+            display: flex; flex-direction: column; gap: 20px;
+            box-shadow: 8px 8px 18px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .top-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .top-card-title { display: flex; align-items: center; gap: 12px; font-size: 1.5rem; font-weight: 800; color: var(--text-light); }
+        .top-card-stats { display: flex; justify-content: space-between; margin-top: 10px; }
+        .stat-col { display: flex; flex-direction: column; gap: 4px; }
+        .stat-val { font-size: 1.1rem; font-weight: 800; color: var(--text-light); }
+        .stat-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+        .grid-card {
+            background: var(--card-bg);
+            color: var(--text-light);
+            border-radius: 28px; padding: 20px;
+            display: flex; flex-direction: column; gap: 16px;
+            cursor: pointer; transition: all 0.2s ease;
+            position: relative;
+            box-shadow: 8px 8px 18px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .grid-card:active {
+            box-shadow: inset 4px 4px 10px #000000, inset -2px -2px 6px var(--shadow-light);
+            transform: scale(0.98);
+        }
+
+        .card-icon-row { display: flex; justify-content: space-between; align-items: center; color: var(--text-light); }
+        .card-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+       
+        .card-title-group { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+        .card-title { font-size: 1rem; font-weight: 700; color: var(--text-light); }
+        .card-subtitle { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); }
+
+        .app-section { display: none; width: 100%; max-width: 500px; flex-direction: column; gap: 20px; }
+        .app-section.active-section { display: flex; }
+
+        .section-header-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 5px; }
+        .btn-back {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            width: 44px; height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-light);
+            cursor: pointer;
+            box-shadow: 5px 5px 12px var(--shadow-dark), -2px -2px 8px var(--shadow-light);
+        }
+        .btn-back:active { box-shadow: inset 3px 3px 6px #000000; }
+       
+        .section-title { font-size: 1.2rem; font-weight: 700; color: var(--text-light); }
+
+        .input-row { display: flex; gap: 8px; width: 100%; align-items: center; }
+       
+        .input-code {
+            flex: 1; min-width: 0; padding: 14px 12px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--card-bg); color: var(--text-light); font-size: 14px; font-weight: 500;
+            box-shadow: inset 4px 4px 10px #000000;
+            outline: none;
+        }
+        .input-code::placeholder { color: var(--text-muted); }
+       
+        .btn-action {
+            padding: 0 12px; height: 48px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
+            background: var(--card-bg); color: var(--text-light); font-weight: 700; font-size: 0.85rem;
+            cursor: pointer; white-space: nowrap; flex-shrink: 0;
+            box-shadow: 6px 6px 14px var(--shadow-dark), -2px -2px 8px var(--shadow-light);
+        }
+        .btn-action:active { box-shadow: inset 3px 3px 8px #000000; }
+       
+        .filter-container { display: flex; gap: 12px; overflow-x: auto; padding: 4px 0; }
+        .filter-container::-webkit-scrollbar { display: none; }
+        .filter-btn {
+            background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--text-muted);
+            padding: 12px 20px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+            white-space: nowrap;
+            box-shadow: 5px 5px 12px var(--shadow-dark), -2px -2px 8px var(--shadow-light);
+        }
+        .filter-btn.active {
+            color: var(--text-light);
+            box-shadow: inset 4px 4px 8px #000000;
+            border-color: rgba(255, 255, 255, 0.2);
+            font-weight: 700;
+        }
+
+        .table-scroll {
+            max-height: 450px; overflow-y: auto; overflow-x: auto;
+            border-radius: 24px; background: var(--card-bg); padding: 0;
+            box-shadow: 8px 8px 18px var(--shadow-dark), -4px -4px 12px var(--shadow-light);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            position: sticky; top: 0; background: var(--card-bg); z-index: 10;
+            padding: 16px 14px; color: var(--text-muted); font-size: 0.75rem;
+            text-align: left; text-transform: uppercase; letter-spacing: 0.05em;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        td { padding: 14px; font-size: 0.85rem; white-space: nowrap; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.08); color: var(--text-light); }
+        tr:last-child td { border-bottom: none; }
+       
+        .text-time-in { color: var(--green-text); font-size: 0.8rem; font-weight: 700; }
+        .text-time-out { color: var(--red); font-size: 0.8rem; font-weight: 700; }
+
+        .scanner-container { width: 100%; display: none; margin-bottom: 24px; border-radius: 24px; overflow: hidden; border: 4px solid var(--card-bg); box-shadow: 8px 8px 18px var(--shadow-dark); }
+        .scanner-container.active { display: block; }
+        .btn-close-scanner { background: var(--red); color: white; border: none; padding: 14px; width: 100%; font-weight: 700; cursor: pointer; }
+
+        .modal-export-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; z-index: 300; backdrop-filter: blur(5px); align-items: center; justify-content: center; padding: 20px; }
+        .modal-export-overlay.active { display: flex; }
+        .modal-export-content { background: var(--card-bg); padding: 28px; border-radius: 28px; width: 100%; max-width: 360px; box-shadow: 10px 10px 25px rgba(0,0,0,0.9); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .date-input-group { margin-bottom: 16px; }
+        .date-input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
+        .date-input { width: 100%; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); background: var(--bg); color: var(--text-light); font-size: 15px; box-shadow: inset 3px 3px 6px #000000; outline: none; }
+        .modal-buttons { display: flex; gap: 12px; margin-top: 24px; }
+        .btn-modal { flex: 1; padding: 14px; border-radius: 16px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; color: var(--text-light); background: var(--card-bg); box-shadow: 5px 5px 12px #000000; }
+        .btn-modal:active { box-shadow: inset 3px 3px 6px #000000; }
+
+        /* --- OPTIMIZACIÓN VISUAL DEL ESCÁNER (Láser dentro del marco) --- */
+        .reader-wrapper {
+            position: relative;
+            width: 100%;
+            background: var(--bg);
+        }
+
+        .scanline-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            pointer-events: none;
+            z-index: 100;
+            display: none;
+            overflow: hidden;
+        }
+
+        .scanner-container.active .scanline-box {
+            display: block;
+        }
+
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--green-text);
+            box-shadow: 0 0 10px var(--green-text), 0 0 20px var(--green-text), 0 0 30px var(--green-text);
+            animation: scanlineMove 2.5s ease-in-out infinite;
+        }
+
+        @keyframes scanlineMove {
+            0% { top: 0%; opacity: 0; }
+            10% { opacity: 1; }
+            50% { top: calc(100% - 2px); }
+            90% { opacity: 1; }
+            100% { top: 0%; opacity: 0; }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .top-card { padding: 16px; border-radius: 20px; }
+            .top-card-title { font-size: 1.25rem; }
+            .main-grid { gap: 12px; }
+            .grid-card { padding: 14px; border-radius: 20px; }
+            .card-icon { width: 32px; height: 32px; }
+            .card-title { font-size: 0.95rem; }
+            .card-subtitle { font-size: 0.75rem; }
+            .input-row { gap: 6px; }
+            .input-code { padding: 12px 10px; font-size: 13px; }
+            .btn-action { padding: 0 10px; font-size: 0.8rem; }
+            .table-scroll { padding: 0; border-radius: 16px; }
+            th { padding: 12px 10px; font-size: 0.7rem; }
+            td { padding: 12px 10px; font-size: 0.8rem; }
+            .modal-export-content { padding: 20px; max-width: 92%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="modal-export-overlay active" id="loginModal">
+        <div class="modal-export-content" style="max-width: 380px;">
+            <div style="font-size: 1.25rem; font-weight: 800; margin-bottom: 20px; color: var(--text-light); text-align: center;">Iniciar Sesión</div>
+            <div class="date-input-group">
+                <label>Usuario</label>
+                <select id="loginUser" class="date-input" style="background: var(--bg); color: var(--text-light);">
+                    <option value="Master">Master</option>
+                    <option value="Consulta">Consulta</option>
+                </select>
+            </div>
+            <div class="date-input-group" style="margin-bottom: 0;">
+                <label>Clave</label>
+                <input type="password" inputmode="numeric" id="loginPass" class="date-input" placeholder="Ingrese su clave">
+            </div>
+            <div class="modal-buttons" style="margin-top: 24px;">
+                <button class="btn-modal" style="width: 100%; color: var(--blue-text); border-color: rgba(96, 165, 250, 0.3);" onclick="intentarLogin()">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-container">
+        <div class="user-status-group">
+            <div class="greeting">Usuario: <span id="currentUserName">Invitado</span></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-end;">
+            <div class="btn-logout" onclick="cerrarSesion()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="10 17 5 12 10 7"></polyline>
+                    <line x1="5" y1="12" x2="15" y2="12"></line>
+                    <path d="M15 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path>
+                </svg>
+                Salir
+            </div>
+        </div>
+    </div>
+
+    <div id="view-dashboard" class="app-section active-section dashboard-view">
+       
+        <div class="top-card">
+            <div class="top-card-header">
+                <div class="top-card-title">
+                    <svg width="32" height="32" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="50,10 90,30 50,50 10,30" fill="none" stroke="var(--blue-text)" stroke-width="4"/>
+                        <polygon points="10,30 50,50 50,90 10,70" fill="none" stroke="var(--green-text)" stroke-width="4"/>
+                        <polygon points="90,30 50,50 50,90 90,70" fill="none" stroke="var(--red)" stroke-width="4"/>
+                    </svg>
+                    Control de Inventario CODEX
+                </div>
+            </div>
+            <div class="top-card-stats">
+                <div class="stat-col">
+                    <span class="stat-val" id="statRec" style="color: var(--green-text);">0</span>
+                    <span class="stat-label">Ingresos Hoy</span>
+                </div>
+                <div class="stat-col">
+                    <span class="stat-val" id="statEnt" style="color: var(--red);">0</span>
+                    <span class="stat-label">Salidas Hoy</span>
+                </div>
+                <div class="stat-col" style="cursor: pointer;" onclick="sincronizarConServidor()">
+                    <span class="stat-val" id="statusIndicator">🔄 Sync...</span>
+                    <span class="stat-label">En línea</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" id="cardRecibidos" onclick="openView('recibidos')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--green-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Ingreso</div>
+                    <div class="card-subtitle">Entrada de Tracking</div>
+                </div>
+            </div>
+
+            <div class="grid-card" id="cardEntregados" onclick="openView('salida')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Salida</div>
+                    <div class="card-subtitle">Entrega de Tracking</div>                 
+                </div>
+            </div>
+
+            <div class="grid-card" id="cardConsulta" onclick="openView('consulta')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--blue-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Consulta</div>
+                    <div class="card-subtitle">Consulta de Tracking</div>
+                </div>
+            </div>
+
+            <div class="grid-card" id="cardReportes" onclick="abrirExportModal()">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--green-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Reportes</div>
+                    <div class="card-subtitle">Exportar a Excel</div>
+                </div>
+            </div>
+        </div>
+       
+        <div class="grid-card" style="align-items: center; padding: 16px; margin-top: 4px;">
+            <span style="font-size: 1.1rem; font-weight: 800; color: var(--text-light);">Versión Beta</span>
+        </div>
+
+    </div>
+
+    <div id="view-salida" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('dashboard')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Salida de Tracking</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" onclick="openView('entregados')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Entregas</div>
+                </div>
+            </div>
+
+            <div class="grid-card" onclick="openView('devoluciones')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Devoluciones</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-recibidos" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('dashboard')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Ingreso de Tracking</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" onclick="openView('recibidos-escaneo')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--green-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2z"/><path d="M14 14h2v2h-2zM18 14h4v4h-4zM14 18h2v4h-2z"/><path d="M5.5 5.5v.01"/><path d="M18.5 5.5v.01"/><path d="M5.5 18.5v.01"/><path d="M9 5h6"/><path d="M5 9v6"/><path d="M9 19h2"/><path d="M19 9v2"/></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Escaneo</div>
+                    <div class="card-subtitle">Lectura con Cámara</div>
+                </div>
+            </div>
+
+            <div class="grid-card" onclick="openView('recibidos-manual')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--green-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Manual</div>
+                    <div class="card-subtitle">Ingreso por Teclado</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-recibidos-escaneo" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('recibidos')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Escaneo</div>
+        </div>
+
+        <div id="wrapper-scanner-recibidos" class="scanner-container" style="margin-bottom: 16px;">
+            <div class="reader-wrapper">
+                <div id="reader-recibidos" style="width: 100%;"></div>
+                <div class="scanline-box">
+                    <div class="scanline"></div>
+                </div>
+            </div>
+            <button class="btn-close-scanner" onclick="stopScanner()">✕ DETENER ESCÁNER</button>
+        </div>
+
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyRecibidosEscaneo"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-recibidos-manual" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('recibidos')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Ingreso Manual</div>
+        </div>
+       
+        <div class="input-row">
+            <input type="text" inputmode="numeric" id="codeInManual" class="input-code" style="border-color: var(--green-text);" placeholder="Tracking (15 dígs.)" oninput="validarLongitud(this)">
+            <button id="btnRegInManual" class="btn-action" style="color: var(--green-text); border-color: rgba(74, 222, 128, 0.3);" onclick="registrarManualRecibidos()">Reg.</button>
+        </div>
+       
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyRecibidosManual"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-entregados" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('salida')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Entrega de Tracking</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" onclick="openView('entregados-escaneo')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2z"/><path d="M14 14h2v2h-2zM18 14h4v4h-4zM14 18h2v4h-2z"/><path d="M5.5 5.5v.01"/><path d="M18.5 5.5v.01"/><path d="M5.5 18.5v.01"/><path d="M9 5h6"/><path d="M5 9v6"/><path d="M9 19h2"/><path d="M19 9v2"/></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Escaneo</div>
+                    <div class="card-subtitle">Lectura con Cámara</div>
+                </div>
+            </div>
+
+            <div class="grid-card" onclick="openView('entregados-manual')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Manual</div>
+                    <div class="card-subtitle">Ingreso por Teclado</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-entregados-escaneo" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('entregados')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Escaneo</div>
+        </div>
+
+        <div id="wrapper-scanner-entregados" class="scanner-container" style="margin-bottom: 16px;">
+            <div class="reader-wrapper">
+                <div id="reader-entregados" style="width: 100%;"></div>
+                <div class="scanline-box">
+                    <div class="scanline"></div>
+                </div>
+            </div>
+            <button class="btn-close-scanner" onclick="stopScanner()">✕ DETENER ESCÁNER</button>
+        </div>
+
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyEntregadosEscaneo"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-entregados-manual" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('entregados')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Ingreso Manual</div>
+        </div>
+       
+        <div class="input-row">
+            <input type="text" inputmode="numeric" id="codeOutManual" class="input-code" style="border-color: var(--red);" placeholder="Tracking (15 dígs.)" oninput="validarLongitud(this)">
+            <button id="btnRegOutManual" class="btn-action" style="color: var(--red); border-color: rgba(248, 113, 113, 0.3);" onclick="registrarManualEntregados()">Ent.</button>
+        </div>
+       
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyEntregadosManual"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-devoluciones" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('salida')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Devolucion de Tracking</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" onclick="openView('devoluciones-escaneo')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2z"/><path d="M14 14h2v2h-2zM18 14h4v4h-4zM14 18h2v4h-2z"/><path d="M5.5 5.5v.01"/><path d="M18.5 5.5v.01"/><path d="M5.5 18.5v.01"/><path d="M9 5h6"/><path d="M5 9v6"/><path d="M9 19h2"/><path d="M19 9v2"/></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Escaneo</div>
+                    <div class="card-subtitle">Lectura con Cámara</div>
+                </div>
+            </div>
+
+            <div class="grid-card" onclick="openView('devoluciones-manual')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--red);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Manual</div>
+                    <div class="card-subtitle">Ingreso por Teclado</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-devoluciones-escaneo" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('devoluciones')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Escaneo</div>
+        </div>
+
+        <div id="wrapper-scanner-devoluciones" class="scanner-container" style="margin-bottom: 16px;">
+            <div class="reader-wrapper">
+                <div id="reader-devoluciones" style="width: 100%;"></div>
+                <div class="scanline-box">
+                    <div class="scanline"></div>
+                </div>
+            </div>
+            <button class="btn-close-scanner" onclick="stopScanner()">✕ DETENER ESCÁNER</button>
+        </div>
+
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyDevolucionesEscaneo"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-devoluciones-manual" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('devoluciones')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Ingreso Manual</div>
+        </div>
+       
+        <div class="input-row">
+            <input type="text" inputmode="numeric" id="codeDevManual" class="input-code" style="border-color: var(--red);" placeholder="Tracking (15 dígs.)" oninput="validarLongitud(this)">
+            <button id="btnRegDevManual" class="btn-action" style="color: var(--red); border-color: rgba(248, 113, 113, 0.3);" onclick="registrarManualDevoluciones()">Dev.</button>
+        </div>
+       
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Fecha / Hora</th></tr></thead><tbody id="bodyDevolucionesManual"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-consulta" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('dashboard')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Consulta de Tracking</div>
+        </div>
+
+        <div class="main-grid">
+            <div class="grid-card" onclick="openView('consulta-escaneo')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--blue-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2h7v7H2zM15 2h7v7h-7zM2 15h7v7H2z"/><path d="M14 14h2v2h-2zM18 14h4v4h-4zM14 18h2v4h-2z"/><path d="M5.5 5.5v.01"/><path d="M18.5 5.5v.01"/><path d="M5.5 18.5v.01"/><path d="M9 5h6"/><path d="M5 9v6"/><path d="M9 19h2"/><path d="M19 9v2"/></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Escaneo</div>
+                    <div class="card-subtitle">Lectura con Cámara</div>
+                </div>
+            </div>
+
+            <div class="grid-card" onclick="openView('consulta-manual')">
+                <div class="card-icon-row">
+                    <svg class="card-icon" style="color: var(--blue-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                </div>
+                <div class="card-title-group">
+                    <div class="card-title">Manual</div>
+                    <div class="card-subtitle">Búsqueda por Teclado</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-consulta-escaneo" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('consulta')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Escaneo de Consulta</div>
+        </div>
+
+        <div id="wrapper-scanner-consulta" class="scanner-container" style="margin-bottom: 16px;">
+            <div class="reader-wrapper">
+                <div id="reader-consulta" style="width: 100%;"></div>
+                <div class="scanline-box">
+                    <div class="scanline"></div>
+                </div>
+            </div>
+            <button class="btn-close-scanner" onclick="stopScanner()">✕ DETENER ESCÁNER</button>
+        </div>
+
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody id="bodyConsultaEscaneo"></tbody></table>
+        </div>
+    </div>
+
+    <div id="view-consulta-manual" class="app-section">
+        <div class="section-header-bar">
+            <button class="btn-back" style="color: var(--text-light); border-color: rgba(255, 255, 255, 0.2);" onclick="openView('consulta')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+            <div class="section-title" style="color: var(--text-light);">Consulta Manual</div>
+        </div>
+       
+        <div class="input-row">
+            <input type="text" inputmode="numeric" id="searchTrackManual" class="input-code" style="border-color: var(--blue-text);" placeholder="Buscar tracking..." oninput="validarLongitud(this)">
+            <button class="btn-action" style="color: var(--blue-text); border-color: rgba(96, 165, 250, 0.3);" onclick="validarConsulta('searchTrackManual', 'bodyConsultaManual', false)">Buscar</button>
+        </div>
+
+        <div class="table-scroll">
+            <table><thead><tr><th>Tracking</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody id="bodyConsultaManual"></tbody></table>
+        </div>
+    </div>
+
+    <div class="modal-export-overlay" id="exportModal">
+        <div class="modal-export-content">
+            <div style="font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; color: var(--text-light); text-align: center;">Reportes</div>
+            <div class="date-input-group">
+                <label>Desde</label>
+                <input type="date" id="dateDesde" class="date-input">
+            </div>
+            <div class="date-input-group" style="margin-bottom: 0;">
+                <label>Hasta</label>
+                <input type="date" id="dateHasta" class="date-input">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-modal" onclick="cerrarExportModal()">Cancelar</button>
+                <button class="btn-modal" onclick="ejecutarExportacion()">Exportar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw4se_A-_MA0Vl7dyvzfVcUZIRQWbJQj7aVM550YPF5SlNJhprVOXeWqtde24I3GGjPKA/exec';
+        let localDB = JSON.parse(localStorage.getItem('envios_temp')) || [];
+        let html5Qrcode = null;
+        let isScanning = false;
+        let isProcessingScan = false;
+        let currentUserRole = null;
+        let queryConsultaScan = '';
+
+        function vibrar(ms) {
+            if ("vibrate" in navigator) { navigator.vibrate(ms); }
+        }
+
+        function reproducirPitido() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(750, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            } catch(e) {}
+        }
+
+        function intentarLogin() {
+            const userSelect = document.getElementById('loginUser').value;
+            const passInput = document.getElementById('loginPass').value;
+
+            if (userSelect === 'Master' && passInput === '261010') {
+                currentUserRole = 'Master';
+                document.getElementById('currentUserName').innerText = 'Master';
+                document.getElementById('loginModal').classList.remove('active');
+                aplicarPermisosRol();
+                vibrar(100);
+            } else if (userSelect === 'Consulta' && passInput === '1234') {
+                currentUserRole = 'Consulta';
+                document.getElementById('currentUserName').innerText = 'Consulta';
+                document.getElementById('loginModal').classList.remove('active');
+                aplicarPermisosRol();
+                vibrar(100);
+                openView('consulta');
+            } else {
+                vibrar([50, 50, 50]);
+                alert('Clave incorrecta');
+                document.getElementById('loginPass').value = '';
+                document.getElementById('loginPass').focus();
+            }
+        }
+
+        function cerrarSesion() {
+            stopScanner();
+            currentUserRole = null;
+            document.getElementById('currentUserName').innerText = 'Invitado';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginModal').classList.add('active');
+            openView('dashboard');
+            vibrar(100);
+            setTimeout(() => {
+                const loginPass = document.getElementById('loginPass');
+                if (loginPass) loginPass.focus();
+            }, 100);
+        }
+
+        function aplicarPermisosRol() {
+            const cardRec = document.getElementById('cardRecibidos');
+            const cardEnt = document.getElementById('cardEntregados');
+            const cardRep = document.getElementById('cardReportes');
+
+            if (currentUserRole === 'Consulta') {
+                if (cardRec) cardRec.style.display = 'none';
+                if (cardEnt) cardEnt.style.display = 'none';
+                if (cardRep) cardRep.style.display = 'none';
+            } else {
+                if (cardRec) cardRec.style.display = 'flex';
+                if (cardEnt) cardEnt.style.display = 'flex';
+                if (cardRep) cardRep.style.display = 'flex';
+            }
+        }
+
+        function openView(viewId) {
+            if (currentUserRole === 'Consulta' && !['dashboard', 'consulta', 'consulta-escaneo', 'consulta-manual'].includes(viewId)) {
+                vibrar([50, 50, 50]);
+                alert('Acceso no autorizado para el perfil Consulta.');
+                return;
+            }
+            stopScanner();
+            document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active-section'));
+            document.getElementById('view-' + viewId).classList.add('active-section');
+
+            if(viewId === 'dashboard') {
+                actualizarEstadisticas();
+            }
+
+            if (viewId === 'consulta' || viewId === 'consulta-escaneo' || viewId === 'consulta-manual') { 
+                const stm = document.getElementById('searchTrackManual');
+                if (stm) stm.value = ''; 
+                queryConsultaScan = '';
+                renderFiltros(); 
+            }
+
+            if (viewId === 'recibidos-escaneo') {
+                setTimeout(() => { startScannerForRecibidos(); }, 200);
+            }
+
+            if (viewId === 'entregados-escaneo') {
+                setTimeout(() => { startScannerForEntregados(); }, 200);
+            }
+
+            if (viewId === 'devoluciones-escaneo') {
+                setTimeout(() => { startScannerForDevoluciones(); }, 200);
+            }
+
+            if (viewId === 'consulta-escaneo') {
+                setTimeout(() => { startScannerForConsulta(); }, 200);
+            }
+           
+            setTimeout(() => {
+                if (viewId === 'recibidos-manual') reenfocarInput(document.getElementById('codeInManual'));
+                else if (viewId === 'entregados-manual') reenfocarInput(document.getElementById('codeOutManual'));
+                else if (viewId === 'devoluciones-manual') reenfocarInput(document.getElementById('codeDevManual'));
+                else if (viewId === 'consulta-manual') reenfocarInput(document.getElementById('searchTrackManual'));
+            }, 100);
+        }
+
+        function normalizarTracking(val) {
+            const numbersOnly = String(val || '').trim().replace(/[^0-9]/g, '');
+            return numbersOnly.slice(0, 15);
+        }
+
+        function reenfocarInput(input) {
+            if (!input) return;
+            setTimeout(() => { input.focus(); }, 10);
+            setTimeout(() => { input.focus(); }, 150);
+            setTimeout(() => { input.focus(); }, 400);
+        }
+
+        function setStatus(state) {
+            const indicator = document.getElementById('statusIndicator');
+            if (state === 'sync') { indicator.style.color = 'rgba(255,255,255,0.7)'; indicator.innerHTML = '🔄 Sync...'; }
+            else if (state === 'ok') { indicator.style.color = '#4ade80'; indicator.innerHTML = '✅'; }
+            else if (state === 'error') { indicator.style.color = '#f87171'; indicator.innerHTML = '⚠️ Local'; }
+        }
+
+        function obtenerTiempoExacto(dateStr) {
+            if (!dateStr || dateStr === '-') return 0;
+            let cleanStr = dateStr.replace('Devuelto', '').trim();
+            let ts = Date.parse(cleanStr);
+            if (!isNaN(ts)) return ts;
+            try {
+                let partes = cleanStr.replace(',', '').split(' ');
+                let fechaPartes = partes[0].split('/');
+                let dia = parseInt(fechaPartes[0]);
+                let mes = parseInt(fechaPartes[1]) - 1;
+                let anio = parseInt(fechaPartes[2]);
+               
+                let horas = 0, mins = 0, segs = 0;
+                if (partes[1]) {
+                    let tiempoPartes = partes[1].split(':');
+                    horas = parseInt(tiempoPartes[0]);
+                    mins = parseInt(tiempoPartes[1]);
+                    if (tiempoPartes[2]) segs = parseInt(tiempoPartes[2]);
+                }
+                if (partes[2]) {
+                    let ampm = partes[2].toLowerCase();
+                    if (ampm === 'pm' && horas < 12) horas += 12;
+                    if (ampm === 'am' && horas === 12) horas = 0;
+                }
+                return new Date(anio, mes, dia, horas, mins, segs).getTime();
+            } catch(e) { return 0; }
+        }
+
+        function parseDateString(dateStr) {
+            if (!dateStr || dateStr === '-') return null;
+            const cleanStr = dateStr.replace('Devuelto', '').trim();
+            const datePart = cleanStr.split(',')[0].split(' ');
+            const parts = datePart[0].split('/');
+            if (parts.length !== 3) return null;
+            let p0 = parseInt(parts[0]);
+            let p1 = parseInt(parts[1]);
+            let p2 = parseInt(parts[2]);
+           
+            let day = p0, month = p1 - 1, year = p2;
+            if (p0 > 12) {
+            } else if (p1 > 12) { day = p1; month = p0 - 1; }
+            return new Date(year, month, day, 0, 0, 0);
+        }
+
+        function ordenarBaseDeDatos(dbArray) {
+            return dbArray.sort((a, b) => {
+                let dateA = parseDateString(a.rec !== '-' ? a.rec : a.ent);
+                let dateB = parseDateString(b.rec !== '-' ? b.rec : b.ent);
+                let timeA = dateA ? dateA.getTime() : 0;
+                let timeB = dateB ? dateB.getTime() : 0;
+                if (timeA !== timeB) return timeA - timeB;
+                return a.track.localeCompare(b.track, undefined, {numeric: true, sensitivity: 'base'});
+            });
+        }
+
+        function actualizarEstadisticas() {
+            const hoy = new Date().toLocaleDateString();
+            const recHoy = localDB.filter(i => i.rec !== '-' && i.rec.includes(hoy)).length;
+            const entHoy = localDB.filter(i => i.ent !== '-' && i.ent.includes(hoy)).length;
+            document.getElementById('statRec').innerText = recHoy;
+            document.getElementById('statEnt').innerText = entHoy;
+        }
+
+        function sincronizarConServidor() {
+            setStatus('sync');
+            fetch(SCRIPT_URL).then(res => res.json()).then(data => {
+                if (Array.isArray(data)) {
+                    const registrosUnificados = new Map();
+                    data.forEach(item => {
+                        let trackText = String(item.track || '').trim().replace(/[^0-9]/g, '');
+                        if (!trackText) return;
+                        const trackNormalizado = trackText.padStart(15, '0').slice(0, 15);
+                       
+                        if (!registrosUnificados.has(trackNormalizado)) {
+                            registrosUnificados.set(trackNormalizado, { track: trackNormalizado, rec: item.rec || '-', ent: item.ent || '-' });
+                        } else {
+                            let existente = registrosUnificados.get(trackNormalizado);
+                            if (item.rec && item.rec !== '-') existente.rec = item.rec;
+                            if (item.ent && item.ent !== '-') existente.ent = item.ent;
+                        }
+                    });
+                    localDB = ordenarBaseDeDatos(Array.from(registrosUnificados.values()));
+                    localStorage.setItem('envios_temp', JSON.stringify(localDB));
+                    renderTablas();
+                    actualizarEstadisticas();
+                    setStatus('ok');
+                }
+            }).catch(() => { setStatus('error'); renderTablas(); actualizarEstadisticas(); });
+        }
+
+        function registrarManualRecibidos() {
+            const input = document.getElementById('codeInManual');
+            let trackingNormalizado = normalizarTracking(input.value);
+            procesarRegistro(trackingNormalizado, 'RECIBIDOS', input, false);
+        }
+
+        function registrarManualEntregados() {
+            const input = document.getElementById('codeOutManual');
+            let trackingNormalizado = normalizarTracking(input.value);
+            procesarRegistro(trackingNormalizado, 'ENTREGADOS', input, false);
+        }
+
+        function registrarManualDevoluciones() {
+            const input = document.getElementById('codeDevManual');
+            let trackingNormalizado = normalizarTracking(input.value);
+            procesarRegistro(trackingNormalizado, 'DEVOLVER', input, false);
+        }
+
+        function procesarRegistro(trackingNormalizado, tipo, inputElement, desdeScanner = false) {
+            if (trackingNormalizado.length !== 15) {
+                vibrar([50, 50, 50]); 
+                alert('Tracking de 15 dígitos requerido.'); 
+                if (inputElement) { inputElement.value = ''; reenfocarInput(inputElement); }
+                if (desdeScanner) reanudarEscaneoContinuo();
+                return;
+            }
+           
+            const fecha = new Date().toLocaleString();
+            let currentItem;
+           
+            if (tipo === 'RECIBIDOS') {
+                let itemExistente = localDB.find(i => i.track === trackingNormalizado);
+                if (itemExistente) {
+                    vibrar([50, 50, 50]); 
+                    alert('Tracking registrado'); 
+                    if (inputElement) { inputElement.value = ''; reenfocarInput(inputElement); }
+                    if (desdeScanner) reanudarEscaneoContinuo();
+                    return;
+                }
+                currentItem = { track: trackingNormalizado, rec: fecha, ent: '-' };
+                localDB.push(currentItem);
+            } else {
+                currentItem = localDB.find(i => i.track === trackingNormalizado);
+                if (!currentItem) {
+                    vibrar([50, 50, 50]); 
+                    alert('Tracking no Registrado'); 
+                    if (inputElement) { inputElement.value = ''; reenfocarInput(inputElement); }
+                    if (desdeScanner) reanudarEscaneoContinuo();
+                    return;
+                }
+                if (currentItem.ent !== '-') {
+                    vibrar([50, 50, 50]); 
+                    alert(currentItem.ent.startsWith('Devuelto') ? 'Tracking Devuelto' : 'Tracking Entregado'); 
+                    if (inputElement) { inputElement.value = ''; reenfocarInput(inputElement); }
+                    if (desdeScanner) reanudarEscaneoContinuo();
+                    return;
+                }
+                currentItem.ent = (tipo === 'DEVOLVER') ? `Devuelto ${fecha}` : fecha;
+            }
+           
+            vibrar(100);
+            localDB = ordenarBaseDeDatos(localDB);
+            localStorage.setItem('envios_temp', JSON.stringify(localDB));
+            renderTablas();
+            actualizarEstadisticas();
+            if (inputElement) {
+                inputElement.value = '';
+                reenfocarInput(inputElement);
+            }
+           
+            if (desdeScanner) {
+                setTimeout(() => { reanudarEscaneoContinuo(); }, 800);
+            }
+           
+            let trackParaDB = (tipo === 'RECIBIDOS') ? ("'" + currentItem.track) : currentItem.track;
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: new URLSearchParams({ tracking: trackParaDB, recibido: currentItem.rec, entregado: currentItem.ent })
+            })
+            .then(() => sincronizarConServidor())
+            .catch(() => { setStatus('error'); });
+        }
+
+        function renderFiltros() {
+            const tbodyConsultaEscaneo = document.getElementById('bodyConsultaEscaneo');
+            const tbodyConsultaManual = document.getElementById('bodyConsultaManual');
+            const searchInput = document.getElementById('searchTrackManual');
+            const query = (searchInput && searchInput.value) ? normalizarTracking(searchInput.value) : queryConsultaScan;
+            
+            let html = '';
+            if (!query || query.length !== 15) {
+                html = `<tr><td colspan="3" style="text-align:center; color: var(--text-muted);">Tracking de 15 dígitos requerido</td></tr>`;
+            } else {
+                let item = localDB.find(i => i.track === query);
+                if (!item) {
+                    html = `<tr><td colspan="3" style="text-align:center; color: var(--red);">Tracking no registrado</td></tr>`;
+                } else {
+                    html = `<tr><td>${item.track}</td><td><span class="text-time-in">${item.rec}</span></td><td><span class="text-time-out">${item.ent}</span></td></tr>`;
+                }
+            }
+            
+            if (tbodyConsultaEscaneo) tbodyConsultaEscaneo.innerHTML = html;
+            if (tbodyConsultaManual) tbodyConsultaManual.innerHTML = html;
+        }
+
+        function validarConsulta(inputId, tbodyId, desdeEscaneo) {
+            renderFiltros();
+        }
+
+        function validarLongitud(input) {
+            input.value = normalizarTracking(input.value);
+            if (input.id === 'searchTrackManual') {
+                queryConsultaScan = '';
+                renderFiltros();
+            }
+        }
+
+        function renderTablas() {
+            renderFiltros();
+           
+            let recibidosUltimos = localDB.filter(i => i.rec !== '-');
+            recibidosUltimos.sort((a, b) => obtenerTiempoExacto(b.rec) - obtenerTiempoExacto(a.rec));
+            recibidosUltimos = recibidosUltimos.slice(0, 1);
+
+            const tbodyRecibidosEscaneo = document.getElementById('bodyRecibidosEscaneo');
+            if (tbodyRecibidosEscaneo) {
+                tbodyRecibidosEscaneo.innerHTML = recibidosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-in">${i.rec}</span></td></tr>`).join('');
+            }
+
+            const tbodyRecibidosManual = document.getElementById('bodyRecibidosManual');
+            if (tbodyRecibidosManual) {
+                tbodyRecibidosManual.innerHTML = recibidosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-in">${i.rec}</span></td></tr>`).join('');
+            }
+
+            let entregadosUltimos = localDB.filter(i => i.ent !== '-');
+            entregadosUltimos.sort((a, b) => obtenerTiempoExacto(b.ent) - obtenerTiempoExacto(a.ent));
+            entregadosUltimos = entregadosUltimos.slice(0, 1);
+
+            const tbodyEntregadosEscaneo = document.getElementById('bodyEntregadosEscaneo');
+            if (tbodyEntregadosEscaneo) {
+                tbodyEntregadosEscaneo.innerHTML = entregadosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-out">${i.ent}</span></td></tr>`).join('');
+            }
+
+            const tbodyEntregadosManual = document.getElementById('bodyEntregadosManual');
+            if (tbodyEntregadosManual) {
+                tbodyEntregadosManual.innerHTML = entregadosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-out">${i.ent}</span></td></tr>`).join('');
+            }
+
+            const tbodyDevolucionesEscaneo = document.getElementById('bodyDevolucionesEscaneo');
+            if (tbodyDevolucionesEscaneo) {
+                tbodyDevolucionesEscaneo.innerHTML = entregadosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-out">${i.ent}</span></td></tr>`).join('');
+            }
+
+            const tbodyDevolucionesManual = document.getElementById('bodyDevolucionesManual');
+            if (tbodyDevolucionesManual) {
+                tbodyDevolucionesManual.innerHTML = entregadosUltimos.map(i => `<tr><td>${i.track}</td><td><span class="text-time-out">${i.ent}</span></td></tr>`).join('');
+            }
+        }
+
+        function abrirExportModal() {
+            if (currentUserRole === 'Consulta') {
+                vibrar([50, 50, 50]);
+                alert('Acceso no autorizado para el perfil Consulta.');
+                return;
+            }
+            const hoy = new Date();
+            const year = hoy.getFullYear();
+            const month = String(hoy.getMonth() + 1).padStart(2, '0');
+            const day = String(hoy.getDate()).padStart(2, '0');
+            const hoyLocal = `${year}-${month}-${day}`;
+           
+            document.getElementById('dateDesde').value = hoyLocal;
+            document.getElementById('dateHasta').value = hoyLocal;
+           
+            document.getElementById('exportModal').classList.add('active');
+        }
+
+        function cerrarExportModal() {
+            document.getElementById('exportModal').classList.remove('active');
+        }
+
+        function ejecutarExportacion() {
+            const desdeInput = document.getElementById('dateDesde').value;
+            const hastaInput = document.getElementById('dateHasta').value;
+
+            if (!desdeInput || !hastaInput) { vibrar([50, 50, 50]); alert("Por favor, selecciona las fechas Desde y Hasta."); return; }
+
+            const dateD = new Date(desdeInput + "T00:00:00");
+            const dateH = new Date(hastaInput + "T23:59:59");
+
+            if (dateD > dateH) { vibrar([50, 50, 50]); alert("La fecha 'Desde' no puede ser mayor que 'Hasta'."); return; }
+
+            let dataFiltrada = localDB.filter(row => {
+                if (row.rec === '-') return false;
+                let rowDate = parseDateString(row.rec);
+                return rowDate && rowDate >= dateD && rowDate <= dateH;
+            });
+
+            dataFiltrada.sort((a, b) => {
+                let compTrack = a.track.localeCompare(b.track, undefined, {numeric: true, sensitivity: 'base'});
+                return compTrack !== 0 ? compTrack : obtenerTiempoExacto(a.rec) - obtenerTiempoExacto(b.rec);
+            });
+
+            if (dataFiltrada.length === 0) { vibrar([50, 50, 50]); alert("No hay registros en el rango de fecha seleccionado."); return; }
+
+            generarCSV(dataFiltrada, desdeInput, hastaInput);
+            cerrarExportModal();
+        }
+
+        function generarCSV(dataToExport, fDesde, fHasta) {
+            let csvContent = "\uFEFF";
+            csvContent += "Tracking;Fecha Recibido;Fecha Entregado\r\n";
+            dataToExport.forEach(row => csvContent += `="${row.track}";${row.rec};${row.ent}\r\n`);
+           
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Reporte_${fDesde}_a_${fHasta}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // ==========================================
+        // GESTIÓN ROBUSTA DEL ESCÁNER MULTIVISTA
+        // ==========================================
+        async function stopScanner() {
+            isProcessingScan = false;
+            if (html5Qrcode) {
+                try {
+                    if (html5Qrcode.isScanning) {
+                        await html5Qrcode.stop();
+                    }
+                    await html5Qrcode.clear();
+                } catch (err) {
+                    console.error("Error al detener el escáner:", err);
+                } finally {
+                    html5Qrcode = null;
+                    isScanning = false;
+                }
+            }
+            document.querySelectorAll('.scanner-container').forEach(w => w.classList.remove('active'));
+        }
+
+        async function iniciarEscaner(elementId, wrapperId, onSuccessCallback) {
+            await stopScanner();
+           
+            const wrapper = document.getElementById(wrapperId);
+            if (!wrapper) return;
+            wrapper.classList.add('active');
+            isScanning = true;
+            isProcessingScan = false;
+
+            html5Qrcode = new Html5Qrcode(elementId);
+            
+            const config = {
+                fps: 30,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0,
+                formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ], 
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true 
+                }
+            };
+
+            const onScanSuccess = (decodedText, decodedResult) => {
+                if (isProcessingScan) return;
+                isProcessingScan = true;
+                onSuccessCallback(decodedText, decodedResult);
+            };
+
+            try {
+                await html5Qrcode.start({ facingMode: "environment" }, config, onScanSuccess, () => {});
+            } catch (err) {
+                try {
+                    const devices = await Html5Qrcode.getCameras();
+                    if (devices && devices.length > 0) {
+                        const cameraId = devices[devices.length - 1].id;
+                        await html5Qrcode.start(cameraId, config, onScanSuccess, () => {});
+                    } else {
+                        throw err;
+                    }
+                } catch (fallbackErr) {
+                    console.error("Error al iniciar cámara:", fallbackErr);
+                    alert("No se pudo acceder a la cámara. Asegúrese de otorgar permisos de video y utilizar una conexión segura (HTTPS).");
+                    stopScanner();
+                }
+            }
+        }
+
+        function startScannerForRecibidos() {
+            iniciarEscaner('reader-recibidos', 'wrapper-scanner-recibidos', (decodedText) => {
+                let codeClean = normalizarTracking(decodedText);
+                if (codeClean.length > 0) {
+                    reproducirPitido();
+                    procesarRegistro(codeClean, 'RECIBIDOS', null, true);
+                } else {
+                    setTimeout(() => { isProcessingScan = false; }, 1000);
+                }
+            });
+        }
+
+        function startScannerForEntregados() {
+            iniciarEscaner('reader-entregados', 'wrapper-scanner-entregados', (decodedText) => {
+                let codeClean = normalizarTracking(decodedText);
+                if (codeClean.length > 0) {
+                    reproducirPitido();
+                    procesarRegistro(codeClean, 'ENTREGADOS', null, true);
+                } else {
+                    setTimeout(() => { isProcessingScan = false; }, 1000);
+                }
+            });
+        }
+
+        function startScannerForDevoluciones() {
+            iniciarEscaner('reader-devoluciones', 'wrapper-scanner-devoluciones', (decodedText) => {
+                let codeClean = normalizarTracking(decodedText);
+                if (codeClean.length > 0) {
+                    reproducirPitido();
+                    procesarRegistro(codeClean, 'DEVOLVER', null, true);
+                } else {
+                    setTimeout(() => { isProcessingScan = false; }, 1000);
+                }
+            });
+        }
+
+        function startScannerForConsulta() {
+            queryConsultaScan = '';
+            iniciarEscaner('reader-consulta', 'wrapper-scanner-consulta', (decodedText) => {
+                let codeClean = normalizarTracking(decodedText);
+                queryConsultaScan = codeClean;
+                const searchInput = document.getElementById('searchTrackManual');
+                if (searchInput) searchInput.value = codeClean;
+                reproducirPitido();
+                renderFiltros();
+                if (codeClean.length !== 15) {
+                    vibrar([50, 50, 50]);
+                } else {
+                    let item = localDB.find(i => i.track === codeClean);
+                    if (!item) {
+                        vibrar([50, 50, 50]);
+                    }
+                }
+                setTimeout(() => { reanudarEscaneoContinuo(); }, 800);
+            });
+        }
+
+        function reanudarEscaneoContinuo() {
+            isProcessingScan = false;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            sincronizarConServidor();
+            openView('dashboard');
+
+            const loginPass = document.getElementById('loginPass');
+            if (loginPass) {
+                loginPass.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        intentarLogin();
+                    }
+                });
+                setTimeout(() => { loginPass.focus(); }, 100);
+            }
+
+            const codeInManual = document.getElementById('codeInManual');
+            const codeOutManual = document.getElementById('codeOutManual');
+            const codeDevManual = document.getElementById('codeDevManual');
+            const searchTrackManual = document.getElementById('searchTrackManual');
+
+            if (codeInManual) {
+                codeInManual.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        registrarManualRecibidos();
+                    }
+                });
+            }
+
+            if (codeOutManual) {
+                codeOutManual.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        registrarManualEntregados();
+                    }
+                });
+            }
+
+            if (codeDevManual) {
+                codeDevManual.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        registrarManualDevoluciones();
+                    }
+                });
+            }
+
+            if (searchTrackManual) {
+                searchTrackManual.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        validarConsulta('searchTrackManual', 'bodyConsultaManual', false);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
